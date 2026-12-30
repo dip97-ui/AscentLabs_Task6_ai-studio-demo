@@ -1,0 +1,6 @@
+{
+  "name": "Gully Scorecard",
+  "description": "Paste ball-by-ball gully cricket commentary to generate verified innings scorecards, rule warnings, and copyable JSON.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
