@@ -36,11 +36,15 @@ export default function App() {
     setInputNotice(null);
     setIsLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 60_000);
+
     try {
       const response = await fetch('/api/score', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({commentary: trimmed}),
+        signal: controller.signal,
       });
 
       const payload = (await response.json()) as ScoreApiResponse & {
@@ -58,11 +62,19 @@ export default function App() {
       window.setTimeout(() => {
         outputRef.current?.scrollIntoView({behavior: 'smooth', block: 'start'});
       }, 60);
-    } catch {
-      setApiError(
-        'Network error while scoring commentary. Please check your connection and try again.',
-      );
+    } catch (err: unknown) {
+      if (
+        controller.signal.aborted ||
+        (err instanceof Error && err.name === 'AbortError')
+      ) {
+        setApiError('The scorer took too long and timed out. Press Try again.');
+      } else {
+        setApiError(
+          'Network error while scoring commentary. Please check your connection and try again.',
+        );
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setIsLoading(false);
     }
   };
@@ -207,13 +219,23 @@ export default function App() {
             {apiError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-sm text-[#991B1B]"
+                className="mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-sm text-[#991B1B]"
               >
-                <AlertCircle
-                  className="w-4 h-4 text-[#991B1B] shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-                <span>{apiError}</span>
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle
+                    className="w-4 h-4 text-[#991B1B] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
+                  <span>{apiError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleScoreIt}
+                  disabled={isLoading}
+                  className="self-start sm:self-center min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-[#991B1B] bg-white border border-[#FECACA] rounded-md hover:bg-[#FEE2E2] disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#991B1B]"
+                >
+                  Try again
+                </button>
               </div>
             )}
 
